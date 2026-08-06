@@ -165,12 +165,15 @@ class MaestroFlowContractTests(unittest.TestCase):
 
     def test_tv_next_episode_dismissal_has_platform_specific_controls(self) -> None:
         steps = load_flow(".maestro/regression_flows/05_tv_next_episode_back.yaml")
-        next_episode_index = next(
+        # Gate on the prompt's own Cancel action, not the "Next Episode" credits
+        # skip button — the flow waits on Cancel's visibility before branching
+        # (see the flow's own comment) so Back can't fire before the prompt opens.
+        cancel_prompt_index = next(
             index
             for index, step in enumerate(steps)
-            if step.get("extendedWaitUntil", {}).get("visible") == "Next Episode"
+            if step.get("extendedWaitUntil", {}).get("visible") == "(?s)^Cancel$"
         )
-        branches = platform_pair(steps, next_episode_index + 1)
+        branches = platform_pair(steps, cancel_prompt_index + 1)
 
         self.assertEqual(branches["iOS"], [{"tapOn": "Cancel"}])
         self.assertEqual(branches["Android"], [{"pressKey": "back"}])
